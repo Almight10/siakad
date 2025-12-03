@@ -3,7 +3,7 @@
 import { getCourseRecommendations, type CourseRecommendationsInput } from '@/ai/flows/ai-powered-course-recommendations';
 import { z } from 'zod';
 import { ai } from '@/ai/genkit';
-import { configureGenkit } from '@genkit-ai/next/configure';
+import { configureGenkit } from 'genkit';
 
 configureGenkit({
   plugins: [
