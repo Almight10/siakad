@@ -2,19 +2,6 @@
 
 import { getCourseRecommendations, type CourseRecommendationsInput } from '@/ai/flows/ai-powered-course-recommendations';
 import { z } from 'zod';
-import { ai } from '@/ai/genkit';
-import { configureGenkit } from 'genkit';
-
-configureGenkit({
-  plugins: [
-    ...ai.plugins,
-  ],
-  flowStateStore: 'firebase',
-  traceStore: 'firebase',
-  cache: {
-    store: 'firebase'
-  },
-});
 
 const resultSchema = z.object({
   courseRecommendations: z.array(z.object({
