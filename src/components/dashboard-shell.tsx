@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -23,6 +23,7 @@ import {
   Bell,
   LogOut,
   User,
+  Loader2,
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -35,7 +36,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useAuth } from '@/hooks/use-auth';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -43,8 +44,6 @@ const navItems = [
   { href: '/dashboard/enrollments', icon: ClipboardCheck, label: 'My Enrollments' },
   { href: '/dashboard/grades', icon: GraduationCap, label: 'Grades' },
 ];
-
-const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar');
 
 function DashboardNav() {
   const pathname = usePathname();
@@ -72,14 +71,22 @@ function DashboardNav() {
 }
 
 function UserMenu() {
+    const { user, signOut, loading } = useAuth();
+    const router = useRouter();
+
+    const handleSignOut = async () => {
+        await signOut();
+        router.push('/');
+    };
+    
     return (
         <DropdownMenu>
         <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
             <Avatar className="h-10 w-10">
-                {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
+                {user?.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || "User Avatar"} />}
                 <AvatarFallback>
-                    <User />
+                    {loading ? <Loader2 className="animate-spin" /> : <User />}
                 </AvatarFallback>
             </Avatar>
             </Button>
@@ -87,9 +94,9 @@ function UserMenu() {
         <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">Alex Doe</p>
+                <p className="text-sm font-medium leading-none">{user?.displayName || 'User'}</p>
                 <p className="text-xs leading-none text-muted-foreground">
-                alex.doe@example.com
+                {user?.email || ''}
                 </p>
             </div>
             </DropdownMenuLabel>
@@ -99,12 +106,10 @@ function UserMenu() {
                 <span>Profile</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <Link href="/">
-                <DropdownMenuItem>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                </DropdownMenuItem>
-            </Link>
+            <DropdownMenuItem onClick={handleSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+            </DropdownMenuItem>
         </DropdownMenuContent>
         </DropdownMenu>
     )
@@ -112,6 +117,13 @@ function UserMenu() {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = React.useState(true);
+  const { signOut } = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+      await signOut();
+      router.push('/');
+  };
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
@@ -135,12 +147,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <DashboardNav />
         </SidebarContent>
         <SidebarFooter className="p-2">
-           <Link href="/">
-                <SidebarMenuButton className="justify-start" tooltip={{children: "Log Out", className: "bg-primary text-primary-foreground"}}>
-                    <LogOut className="h-5 w-5" />
-                    <span>Log Out</span>
-                </SidebarMenuButton>
-            </Link>
+           <SidebarMenuButton onClick={handleSignOut} className="justify-start" tooltip={{children: "Log Out", className: "bg-primary text-primary-foreground"}}>
+                <LogOut className="h-5 w-5" />
+                <span>Log Out</span>
+            </SidebarMenuButton>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="min-h-screen">
