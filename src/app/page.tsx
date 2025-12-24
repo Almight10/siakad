@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAuth } from '@/hooks/use-auth';
@@ -30,13 +29,14 @@ export default function LoginPage() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
-      // The useEffect above will handle the redirect
+      // On successful sign-in, the useEffect above will handle the redirect.
     } catch (error: any) {
-      console.error('Error signing in with Google', error);
+      console.error('Explicit sign-in error caught:', error);
       toast({
         variant: 'destructive',
         title: 'Login Gagal',
-        description: 'Tidak dapat masuk dengan Google. Silakan coba lagi atau periksa pengaturan Firebase Anda.',
+        // Display the actual error message from Firebase
+        description: error.message || 'Tidak dapat masuk dengan Google. Silakan coba lagi.',
       });
     }
   };

@@ -22,37 +22,39 @@ interface AuthContextType {
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  auth: Auth | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-let firebaseAuth: Auth | null = null;
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [auth, setAuth] = useState<Auth | null>(null);
 
   useEffect(() => {
-    if (!firebaseAuth) {
-        firebaseAuth = initializeFirebase().auth;
-    }
+    // Initialize Firebase and get the auth instance
+    const { auth: firebaseAuth } = initializeFirebase();
+    setAuth(firebaseAuth);
+
     const unsubscribe = onAuthStateChanged(firebaseAuth, (firebaseUser) => {
-        setUser(firebaseUser);
-        setLoading(false);
+      setUser(firebaseUser);
+      setLoading(false);
     });
 
+    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
   const signInWithGoogle = async () => {
-    if (!firebaseAuth) throw new Error('Firebase Auth not initialized');
+    if (!auth) throw new Error('Firebase Auth service is not available.');
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(firebaseAuth, provider);
+    await signInWithPopup(auth, provider);
   };
   
   const signOut = async () => {
-    if (!firebaseAuth) throw new Error('Firebase Auth not initialized');
-    await firebaseSignOut(firebaseAuth);
+    if (!auth) throw new Error('Firebase Auth service is not available.');
+    await firebaseSignOut(auth);
   };
 
   const value = {
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signInWithGoogle,
     signOut,
+    auth
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

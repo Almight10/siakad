@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAuth } from '@/hooks/use-auth';
@@ -16,11 +15,14 @@ export default function DashboardLayout({
   const router = useRouter();
 
   useEffect(() => {
+    // If not loading and no user is found, redirect to the login page.
     if (!loading && !user) {
       router.push('/');
     }
   }, [user, loading, router]);
 
+  // While loading, or if there's no user, show a loading spinner.
+  // This prevents a flash of the dashboard content.
   if (loading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -29,5 +31,6 @@ export default function DashboardLayout({
     );
   }
 
+  // Once loading is complete and a user is present, render the dashboard.
   return <DashboardShell>{children}</DashboardShell>;
 }
