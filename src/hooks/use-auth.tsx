@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, {
@@ -8,14 +9,28 @@ import React, {
   ReactNode,
 } from 'react';
 import {
+  getAuth,
   signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   User,
   onAuthStateChanged,
   Auth,
+  initializeAuth,
+  indexedDBLocalPersistence,
 } from 'firebase/auth';
-import { initializeFirebase } from '@/firebase';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
+import { getFirestore } from 'firebase/firestore';
+
+// --- Initialize Firebase App ---
+// This ensures we only initialize the app once.
+function getFirebaseApp(): FirebaseApp {
+  if (getApps().length > 0) {
+    return getApp();
+  }
+  return initializeApp(firebaseConfig);
+}
 
 interface AuthContextType {
   user: User | null;
@@ -33,27 +48,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<Auth | null>(null);
 
   useEffect(() => {
-    // Initialize Firebase and get the auth instance
-    const { auth: firebaseAuth } = initializeFirebase();
-    setAuth(firebaseAuth);
+    const app = getFirebaseApp();
+    const authInstance = initializeAuth(app, {
+        persistence: indexedDBLocalPersistence
+    });
+    setAuth(authInstance);
 
-    const unsubscribe = onAuthStateChanged(firebaseAuth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(authInstance, (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
     });
 
-    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
   const signInWithGoogle = async () => {
-    if (!auth) throw new Error('Firebase Auth service is not available.');
+    if (!auth) throw new Error('Firebase Auth is not initialized.');
     const provider = new GoogleAuthProvider();
     await signInWithPopup(auth, provider);
   };
-  
+
   const signOut = async () => {
-    if (!auth) throw new Error('Firebase Auth service is not available.');
+    if (!auth) throw new Error('Firebase Auth is not initialized.');
     await firebaseSignOut(auth);
   };
 
@@ -62,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signInWithGoogle,
     signOut,
-    auth
+    auth,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -74,4 +90,10 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
+}
+
+// Helper hooks to easily get Firebase services
+export function useFirestore() {
+    const app = getFirebaseApp();
+    return getFirestore(app);
 }

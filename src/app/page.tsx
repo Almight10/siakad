@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/use-auth';
@@ -34,9 +35,8 @@ export default function LoginPage() {
       console.error('Explicit sign-in error caught:', error);
       toast({
         variant: 'destructive',
-        title: 'Login Gagal',
-        // Display the actual error message from Firebase
-        description: error.message || 'Tidak dapat masuk dengan Google. Silakan coba lagi.',
+        title: 'Login Failed',
+        description: error.message || 'Could not sign in with Google. Please try again.',
       });
     }
   };
