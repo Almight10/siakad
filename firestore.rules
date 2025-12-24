@@ -1,0 +1,154 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model for all personal data,
+ * ensuring that users can only access information stored under their own user ID. It establishes
+ * a clear separation between private user data (e.g., enrollments, grades) and public, globally
+ * readable data (e.g., the course catalog).
+ *
+ * Data Structure: The data is organized hierarchically. All user-specific data is nested
+ * under the `/users/{userId}` path. This includes subcollections for enrollments, grades,
+ * recommendations, and notifications. A separate top-level collection, `/courses`, stores
+ * public information accessible to everyone.
+ *
+ * Key Security Decisions:
+ * - User Isolation: A user is strictly confined to their own data tree (`/users/{userId}`). They cannot
+ *   read, write, or even list data belonging to other users. Listing all users is explicitly disallowed.
+ * - Public Catalog, Controlled Writes: The `/courses` collection is publicly readable by anyone,
+ *   including unauthenticated users, to allow for browsing. However, all write operations (create, update,
+ *   delete) are disabled by default, anticipating that these actions will be managed by a trusted backend
+ *   or an administrative role in the future.
+ * - Protected Grades: To maintain academic integrity, grades are read-only for students. While a student
+ *   can view their own grade, they cannot create, modify, or delete it from the client. These
+ *   operations must be performed by a trusted server-side process.
+ * - Denormalization for Authorization: The rules rely on path-based security (`/users/{userId}`).
+ *   To ensure data integrity, any document created within a user's data tree must contain a `userId`
+ *   field that matches the `userId` in the path. This avoids costly `get()` calls and enforces
+ *   correct data relationships at the point of creation.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's ID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document already exists and if the user is the owner.
+     * Used for safe update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --------------------------------
+    // Collection Rules
+    // --------------------------------
+
+    /**
+     * @description Manages user profile documents.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user creating their own user profile document for the first time. `request.auth.uid` must match `{userId}`.
+     * @allow (get, update, delete) The authenticated owner of the profile accessing or modifying it.
+     * @deny (list) Any user, authenticated or not, attempting to list all user profiles.
+     * @deny (get) A user trying to read another user's profile.
+     * @principle Enforces self-creation and strict ownership of a user's root document. Disallows user enumeration for privacy.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Defines the publicly accessible course catalog.
+     * @path /courses/{courseId}
+     * @allow (get, list) Any user, including unauthenticated visitors, can read the list of courses and view individual course details.
+     * @deny (create, update, delete) All write operations are disallowed from the client to protect the integrity of the course catalog.
+     * @principle Implements a public-read pattern with locked-down writes, assuming catalog management is handled by a trusted backend or admin role.
+     */
+    match /courses/{courseId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false; // TODO: Implement admin-only creation logic.
+      allow update: if false; // TODO: Implement admin-only update logic.
+      allow delete: if false; // TODO: Implement admin-only deletion logic.
+    }
+
+    /**
+     * @description Manages a user's enrollment in courses.
+     * @path /users/{userId}/enrollments/{enrollmentId}
+     * @allow (create, get, list, update, delete) The owner of the user profile can manage their own course enrollments.
+     * @deny (get, list) A user attempting to access another user's enrollment records.
+     * @principle Restricts access to a user's own data tree. Validates relational integrity on creation.
+     */
+    match /users/{userId}/enrollments/{enrollmentId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores a user's grade for a specific enrollment.
+     * @path /users/{userId}/enrollments/{enrollmentId}/grades/{gradeId}
+     * @allow (get, list) The owner of the user profile can read their own grades.
+     * @deny (create, update, delete) All users, including the owner, are prevented from writing to grades from the client to ensure data integrity.
+     * @principle Protects sensitive academic data by making it read-only for the student. Grade management must be handled by a trusted server environment.
+     */
+    match /users/{userId}/enrollments/{enrollmentId}/grades/{gradeId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Stores course recommendations for a user.
+     * @path /users/{userId}/recommendations/{recommendationId}
+     * @allow (create, get, list, update, delete) The owner of the user profile can manage their own recommendations.
+     * @deny (get, list) A user attempting to access another user's recommendations.
+     * @principle Restricts access to a user's own data tree. Validates relational integrity on creation.
+     */
+    match /users/{userId}/recommendations/{recommendationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores notifications for a user.
+     * @path /users/{userId}/notifications/{notificationId}
+     * @allow (create, get, list, update, delete) The owner of the user profile can manage their own notifications.
+     * @deny (get, list) A user attempting to access another user's notifications.
+     * @principle Restricts access to a user's own data tree. Validates relational integrity on creation.
+     */
+    match /users/{userId}/notifications/{notificationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

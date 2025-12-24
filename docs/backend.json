@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the ScholarLink system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "The user's Google ID for OAuth login."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "enrollmentIds": {
+          "type": "array",
+          "description": "References to Enrollments. (Relationship: User 1:N Enrollment)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "googleId",
+        "name",
+        "email"
+      ]
+    },
+    "Course": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Course",
+      "type": "object",
+      "description": "Represents a course in the course catalog.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the course."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the course."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the course."
+        },
+        "schedule": {
+          "type": "string",
+          "description": "The course schedule details."
+        },
+        "instructor": {
+          "type": "string",
+          "description": "The name of the course instructor."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "schedule",
+        "instructor"
+      ]
+    },
+    "Enrollment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Enrollment",
+      "type": "object",
+      "description": "Represents a student's enrollment in a course.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the enrollment."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Enrollment)"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Reference to Course. (Relationship: Course 1:N Enrollment)"
+        },
+        "enrollmentDate": {
+          "type": "string",
+          "description": "The date the student enrolled in the course.",
+          "format": "date-time"
+        },
+        "gradeId": {
+          "type": "string",
+          "description": "Reference to Grade. (Relationship: Grade 1:1 Enrollment)"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "courseId",
+        "enrollmentDate"
+      ]
+    },
+    "Grade": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Grade",
+      "type": "object",
+      "description": "Represents a student's grade in a course.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the grade."
+        },
+        "grade": {
+          "type": "number",
+          "description": "The student's numerical grade in the course."
+        },
+        "feedback": {
+          "type": "string",
+          "description": "Instructor feedback on the grade."
+        }
+      },
+      "required": [
+        "id",
+        "grade"
+      ]
+    },
+    "Recommendation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Recommendation",
+      "type": "object",
+      "description": "Represents a course recommendation for a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recommendation."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Recommendation)"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Reference to Course. (Relationship: Course 1:N Recommendation)"
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for the course recommendation."
+        },
+        "recommendationDate": {
+          "type": "string",
+          "description": "The date the course was recommended.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "courseId",
+        "reason"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the notification."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Notification)"
+        },
+        "message": {
+          "type": "string",
+          "description": "The notification message."
+        },
+        "notificationDate": {
+          "type": "string",
+          "description": "The date the notification was sent.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "message"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data.  Path-based ownership ensures that only the user can access their data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/courses/{courseId}",
+        "definition": {
+          "entityName": "Course",
+          "schema": {
+            "$ref": "#/backend/entities/Course"
+          },
+          "description": "Stores course catalog data. Publicly readable.",
+          "params": [
+            {
+              "name": "courseId",
+              "description": "The unique identifier for the course."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/enrollments/{enrollmentId}",
+        "definition": {
+          "entityName": "Enrollment",
+          "schema": {
+            "$ref": "#/backend/entities/Enrollment"
+          },
+          "description": "Stores enrollment data for a user. Path-based ownership ensures only the user can manage their enrollments.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "enrollmentId",
+              "description": "The unique identifier for the enrollment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/enrollments/{enrollmentId}/grades/{gradeId}",
+        "definition": {
+          "entityName": "Grade",
+          "schema": {
+            "$ref": "#/backend/entities/Grade"
+          },
+          "description": "Stores grade data for a specific enrollment of a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "enrollmentId",
+              "description": "The unique identifier for the enrollment."
+            },
+            {
+              "name": "gradeId",
+              "description": "The unique identifier for the grade."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/recommendations/{recommendationId}",
+        "definition": {
+          "entityName": "Recommendation",
+          "schema": {
+            "$ref": "#/backend/entities/Recommendation"
+          },
+          "description": "Stores course recommendations for a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "recommendationId",
+              "description": "The unique identifier for the recommendation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Stores notifications for a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the ScholarLink application, prioritizing security, scalability, and ease of debugging. The core principle is Authorization Independence, achieved through denormalization of authorization data where necessary. Path-based ownership is used for private user data, while membership maps are used for collaborative data.\n\n1.  **Users (Private Data):** User data is stored under `/users/{userId}`. This path-based ownership ensures that only the user can access their data.\n2.  **Courses (Global Data):** Course data is stored under `/courses/{courseId}`.  This data is globally accessible.  Access controls might be needed for creation/update, and would likely use a separate `/roles_admin/{userId}` document.\n3.  **Enrollments (User-Owned, References Course):** Enrollment documents are located under `/users/{userId}/enrollments/{enrollmentId}`. This structure maintains the user-ownership hierarchy, enabling straightforward security rules based on `request.auth.uid`.\n4.  **Grades (Enrollment-Specific):** Grade documents are located under `/users/{userId}/enrollments/{enrollmentId}/grades/{gradeId}`.  This continues the hierarchy, and implies that only an instructor (determined via some other mechanism not modeled here) could modify grades.\n5.  **Recommendations (User-Specific):** Recommendation documents are located under `/users/{userId}/recommendations/{recommendationId}`.  This enforces that recommendations are linked to users.\n6.  **Notifications (User-Specific):** Notification documents are located under `/users/{userId}/notifications/{notificationId}`.  This enforces that notifications are linked to users.\n\n**Authorization Independence (Denormalization):** The structure avoids `get()` calls in security rules. For example, the `Enrollment` and `Grade` subcollections inherit authorization context through the path `/users/{userId}`. If further authorization were required (e.g., only instructors can create/modify grades), that information would have to be denormalized into the grade document itself, or be handled by a backend function.\n\n**QAPs (Rules are not Filters):** The structure facilitates secure `list` operations:\n*   Listing enrollments for a user only requires access to `/users/{userId}/enrollments`.  The rules can easily check that `request.auth.uid == userId`.\n*   Listing recommendations can be similarly secured.\n*   The segregation of user-owned data into `/users/{userId}` allows for secure filtering without the need for complex rule logic.\n\n**DBAC:** The design uses path-based ownership and subcollections to implicitly grant access based on `request.auth.uid`.  No custom claims are used.\n\n**Invariants:** The hierarchical structure helps maintain invariants like ownership. Timestamps can be enforced via rules on `create` and `update` operations. Denormalized data can be validated in rules as well."
+  }
+}
