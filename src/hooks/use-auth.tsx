@@ -16,8 +16,6 @@ import {
   User,
   onAuthStateChanged,
   Auth,
-  initializeAuth,
-  indexedDBLocalPersistence,
 } from 'firebase/auth';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
@@ -49,9 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const app = getFirebaseApp();
-    const authInstance = initializeAuth(app, {
-        persistence: indexedDBLocalPersistence
-    });
+    const authInstance = getAuth(app);
     setAuth(authInstance);
 
     const unsubscribe = onAuthStateChanged(authInstance, (firebaseUser) => {
