@@ -21,16 +21,12 @@ export default function DashboardLayout({
     }
   }, [user, loading, router]);
 
-  if (loading) {
+  if (loading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
-  }
-
-  if (!user) {
-    return null; // Atau tampilkan halaman loading/redirect lain jika diperlukan
   }
 
   return <DashboardShell>{children}</DashboardShell>;
