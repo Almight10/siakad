@@ -14,10 +14,12 @@ import { Icons } from '@/components/icons';
 import { GraduationCap, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const { user, loading, signInWithGoogle } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (user && !loading) {
@@ -28,10 +30,14 @@ export default function LoginPage() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
-      router.push('/dashboard');
-    } catch (error) {
+      // The useEffect above will handle the redirect
+    } catch (error: any) {
       console.error('Error signing in with Google', error);
-      // Optionally, show a toast notification to the user
+      toast({
+        variant: 'destructive',
+        title: 'Login Gagal',
+        description: 'Tidak dapat masuk dengan Google. Silakan coba lagi atau periksa pengaturan Firebase Anda.',
+      });
     }
   };
 
@@ -54,13 +60,13 @@ export default function LoginPage() {
             ScholarLink
           </CardTitle>
           <CardDescription className="text-muted-foreground pt-2">
-            Your Modern Student Information System
+            Sistem Informasi Mahasiswa Modern Anda
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
           <div className="space-y-4">
             <p className="text-center text-sm text-muted-foreground">
-              Sign in to access your dashboard, courses, and grades.
+              Masuk untuk mengakses dasbor, mata kuliah, dan nilai Anda.
             </p>
             <Button className="w-full" size="lg" onClick={handleSignIn} disabled={loading}>
               {loading ? (
@@ -68,11 +74,11 @@ export default function LoginPage() {
               ) : (
                 <Icons.google className="mr-2 h-5 w-5" />
               )}
-              Sign in with Google
+              Masuk dengan Google
             </Button>
           </div>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            By signing in, you agree to our Terms of Service and Privacy Policy.
+            Dengan masuk, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi kami.
           </p>
         </CardContent>
       </Card>
