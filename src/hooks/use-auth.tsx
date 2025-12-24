@@ -1,25 +1,27 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, ReactNode, useMemo } from 'react';
-import { signInWithPopup, GoogleAuthProvider, signOut as firebaseSignOut, User, onAuthStateChanged } from 'firebase/auth';
-import type { Auth } from 'firebase/auth';
-import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from 'react';
+import {
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut as firebaseSignOut,
+  User,
+  onAuthStateChanged,
+  Auth,
+} from 'firebase/auth';
 import { initializeFirebase } from '@/firebase';
-
-interface FirebaseServices {
-  firebaseApp: FirebaseApp;
-  auth: Auth;
-  firestore: Firestore;
-}
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  auth: Auth | null;
-  firestore: Firestore | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -27,50 +29,51 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  
-  const firebaseServices = useMemo<FirebaseServices | null>(() => {
-    if (typeof window !== 'undefined') {
-      return initializeFirebase();
-    }
-    return null;
-  }, []);
+  const [auth, setAuth] = useState<Auth | null>(null);
 
   useEffect(() => {
-    if (!firebaseServices) return;
-    
-    const unsubscribe = onAuthStateChanged(firebaseServices.auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setLoading(false);
-    }, (error) => {
-      console.error("Auth state change error:", error);
-      setUser(null);
-      setLoading(false);
-    });
+    // Inisialisasi Firebase hanya terjadi di client-side
+    const { auth: firebaseAuth } = initializeFirebase();
+    setAuth(firebaseAuth);
 
+    const unsubscribe = onAuthStateChanged(
+      firebaseAuth,
+      (firebaseUser) => {
+        setUser(firebaseUser);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Auth state change error:', error);
+        setUser(null);
+        setLoading(false);
+      }
+    );
+
+    // Cleanup listener saat komponen di-unmount
     return () => unsubscribe();
-  }, [firebaseServices]);
+  }, []);
 
   const signInWithGoogle = async () => {
-    if (!firebaseServices) {
-      throw new Error("Firebase not initialized");
+    if (!auth) {
+      throw new Error('Firebase Auth not initialized');
     }
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(firebaseServices.auth, provider);
+      await signInWithPopup(auth, provider);
     } catch (error) {
-      console.error("Error signing in with Google", error);
+      console.error('Error signing in with Google', error);
       throw error;
     }
   };
 
   const signOut = async () => {
-    if (!firebaseServices) {
-      throw new Error("Firebase not initialized");
+    if (!auth) {
+      throw new Error('Firebase Auth not initialized');
     }
     try {
-      await firebaseSignOut(firebaseServices.auth);
+      await firebaseSignOut(auth);
     } catch (error) {
-      console.error("Error signing out", error);
+      console.error('Error signing out', error);
       throw error;
     }
   };
@@ -80,15 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signInWithGoogle,
     signOut,
-    auth: firebaseServices?.auth ?? null,
-    firestore: firebaseServices?.firestore ?? null,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
